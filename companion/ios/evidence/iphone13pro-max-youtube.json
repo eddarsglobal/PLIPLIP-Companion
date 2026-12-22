@@ -1,0 +1,5 @@
+{
+  "code" : "source_refused",
+  "exception_type" : "DownloadError",
+  "ok" : false
+}

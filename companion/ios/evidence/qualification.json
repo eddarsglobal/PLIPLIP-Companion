@@ -11,10 +11,11 @@
   "simulator_python_tls": "passed",
   "simulator_https_mp4_tracks_m4a": "passed",
   "offline_engine_tests": 5,
-  "youtube_real_transfer": "not tested",
+  "youtube_real_transfer": "source_refused; DownloadError; one user-confirmed attempt, stopped",
   "public_distribution": "not offered",
   "paid_services_usd": 0,
   "physical_python_tls": "passed",
   "physical_https_mp4_tracks_m4a": "passed",
-  "public_mobile_catalog": "Android APK only; iOS explicit installed app link only; real Chromium mobile emulation"
+  "public_mobile_catalog": "Android APK only; iOS explicit installed app link only; real Chromium mobile emulation",
+  "physical_job_directory_entries_after_refusal": 0
 }
