@@ -1,0 +1,21 @@
+{
+  "platform": "android",
+  "version": "0.1.0",
+  "versionCode": 2,
+  "sha256": "963106f3c40be00a10d9cbc78b982e97b5b768489b4df985e17749e0af510a85",
+  "size": 44841688,
+  "native_installation": true,
+  "native_update": true,
+  "interactive_consent": true,
+  "apk_release_signature_verified": true,
+  "python_engine_ready": true,
+  "test_device": "Android API 35 x86_64 emulator",
+  "upgrade_from_sha256": "1fbaa97c0e1ed61767e77ea968a34b8258c510c004542ff7807e76bddcbe0f4f",
+  "run": 51037946287,
+  "beta_release_approved": true,
+  "distribution_review_complete": true,
+  "distribution_review_scope": "Manual qualified beta, supplemental notices and source archives, no stable-release or automatic-update approval",
+  "ci_run": 51037946287,
+  "notice_archive_sha256": "fbe370635154405e756de569dbefc98033ea4df346a852344eaf0d3ee8681b16",
+  "public_release_approved": false
+}

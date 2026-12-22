@@ -1,0 +1,35 @@
+{
+  "desktop_browser": {
+    "browser": "Chrome 159.0.8154.113 disposable profile",
+    "site": "https://pliplip.com/fr/",
+    "catalog_visible": true,
+    "desktop_download_links": 4,
+    "license_link": "/companion-releases/licenses/",
+    "simulated_absent_local_companion": true
+  },
+  "mobile_browser": {
+    "viewport": 390,
+    "rows": [
+      {
+        "name": "Android",
+        "link": "/companion-releases/beta/pliplip-android-0.1.0.apk"
+      },
+      {
+        "name": "iOS",
+        "link": null
+      }
+    ],
+    "catalogVisible": true,
+    "hasHorizontalOverflow": false,
+    "userAgent": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "scope": "Real Chromium, Android UA and viewport emulation, simulated absent local helper; not physical mobile hardware"
+  },
+  "public_downloads": 5,
+  "notice_archives_verified": true,
+  "backend_service_active": true,
+  "backend_release_unchanged": true,
+  "cloudflare_changed": false,
+  "public_beta_manual_only": true,
+  "stable_auto_update_approved": false,
+  "physical_mobile_hardware_test": false
+}

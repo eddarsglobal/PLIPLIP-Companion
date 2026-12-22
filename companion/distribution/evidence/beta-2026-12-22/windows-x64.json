@@ -1,0 +1,21 @@
+{
+  "platform": "windows-x64",
+  "version": "2.2.0",
+  "architecture": "AMD64",
+  "engine_self_test": true,
+  "runtime_self_test": true,
+  "external_ffmpeg": true,
+  "installed_listener": true,
+  "interactive_consent": true,
+  "public_release_approved": false,
+  "sha256": "ae30c1bde099904579e1ebe3cd15ccf75006d8fc5ea1850db4de2fad4852c8a5",
+  "size": 27227713,
+  "native_installation": true,
+  "native_update": true,
+  "native_update_scope": "same-version native binary; simulated previous metadata; ephemeral signature and local asset transport",
+  "beta_release_approved": true,
+  "distribution_review_complete": true,
+  "distribution_review_scope": "Manual qualified beta, supplemental notices and source archives, no stable-release or automatic-update approval",
+  "ci_run": 51036054492,
+  "notice_archive_sha256": "746b6b57064fe72792ba5f0a4d7ba4f6275f6bb74a2c2136aeb0a37e3bdb91fd"
+}

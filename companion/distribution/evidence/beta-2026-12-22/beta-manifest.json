@@ -1,0 +1,39 @@
+{
+  "payload": {
+    "channel": "beta",
+    "expires": 1800529282,
+    "artifacts": {
+      "android": {
+        "version": "0.1.0",
+        "name": "pliplip-android-0.1.0.apk",
+        "size": 44841688,
+        "sha256": "963106f3c40be00a10d9cbc78b982e97b5b768489b4df985e17749e0af510a85"
+      },
+      "linux-x64": {
+        "version": "2.2.0",
+        "name": "pliplip-linux-x64-2.2.0.tar.gz",
+        "size": 42881414,
+        "sha256": "c1b50865f5e15e5e3cb155c36041d89afe88737e6b87ead27095ce67735e5dbc"
+      },
+      "macos-arm64": {
+        "version": "2.2.0",
+        "name": "pliplip-macos-arm64-2.2.0.tar.gz",
+        "size": 25759879,
+        "sha256": "b6e03da87fad59efc27e3b62c2c4ace987e48090054d4fcf87fa1d16dbf85ffd"
+      },
+      "macos-x64": {
+        "version": "2.2.0",
+        "name": "pliplip-macos-x64-2.2.0.tar.gz",
+        "size": 26783239,
+        "sha256": "1c40f926643dc66769af238c4a10b06e49524767beaf513798c1f95fc9c5558e"
+      },
+      "windows-x64": {
+        "version": "2.2.0",
+        "name": "pliplip-windows-x64-2.2.0.exe",
+        "size": 27227713,
+        "sha256": "ae30c1bde099904579e1ebe3cd15ccf75006d8fc5ea1850db4de2fad4852c8a5"
+      }
+    }
+  },
+  "signature": "dATqu7ZCw9SzYd7+ff67bsWb+UxziKBea2QxtRP0Y5l2rnJ9bYQT8WHzvOPPPb/YpJz4jWDQZ6YG5vZbF1bzAA=="
+}

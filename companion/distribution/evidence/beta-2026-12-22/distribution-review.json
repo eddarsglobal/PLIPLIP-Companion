@@ -1,0 +1,57 @@
+{
+  "review_scope": "Manual beta distribution; no assurance of stable notarization or historical desktop upgrade. Exact artifacts, native runtime and consent tested. FFmpeg and Microsoft VC runtime are external; notices and corresponding source offered with binaries.",
+  "artifacts": {
+    "linux-x64": {
+      "file": "pliplip-linux-x64-2.2.0.tar.gz",
+      "sha256": "c1b50865f5e15e5e3cb155c36041d89afe88737e6b87ead27095ce67735e5dbc",
+      "size": 42881414,
+      "ci_run": 51036054492,
+      "notice_archive": "linux-x64-notices.zip",
+      "notice_sha256": "23e574e5cfb66cbb52e3c43ae469dcaeba318636448c61233ca3539dc5cd7bfc"
+    },
+    "windows-x64": {
+      "file": "pliplip-windows-x64-2.2.0.exe",
+      "sha256": "ae30c1bde099904579e1ebe3cd15ccf75006d8fc5ea1850db4de2fad4852c8a5",
+      "size": 27227713,
+      "ci_run": 51036054492,
+      "notice_archive": "windows-x64-notices.zip",
+      "notice_sha256": "746b6b57064fe72792ba5f0a4d7ba4f6275f6bb74a2c2136aeb0a37e3bdb91fd"
+    },
+    "macos-x64": {
+      "file": "pliplip-macos-x64-2.2.0.tar.gz",
+      "sha256": "1c40f926643dc66769af238c4a10b06e49524767beaf513798c1f95fc9c5558e",
+      "size": 26783239,
+      "ci_run": 51036849203,
+      "notice_archive": "macos-x64-notices.zip",
+      "notice_sha256": "dd6ccc0629db01f9a542c80ee4831da662aa83d265053a420b19f2784d4aa1a1"
+    },
+    "macos-arm64": {
+      "file": "pliplip-macos-arm64-2.2.0.tar.gz",
+      "sha256": "b6e03da87fad59efc27e3b62c2c4ace987e48090054d4fcf87fa1d16dbf85ffd",
+      "size": 25759879,
+      "ci_run": 51036849203,
+      "notice_archive": "macos-arm64-notices.zip",
+      "notice_sha256": "429cec8eb31ab4a6ae04e07dd5a9b6a82c02c9d7bb45aaf15c0b6037524dc568"
+    },
+    "android": {
+      "file": "pliplip-android-0.1.0.apk",
+      "sha256": "963106f3c40be00a10d9cbc78b982e97b5b768489b4df985e17749e0af510a85",
+      "size": 44841688,
+      "ci_run": 51037946287,
+      "notice_archive": "android-notices.zip",
+      "notice_sha256": "fbe370635154405e756de569dbefc98033ea4df346a852344eaf0d3ee8681b16"
+    }
+  },
+  "linux_native_inventory_identical_to_reviewed_run": 51021731618,
+  "linux_source_packages_verified": 24,
+  "rust_transitive_notices": 36,
+  "rust_std_version": "1.93.0",
+  "rust_std_commit": "254b59607d4417e9dffbc307138ae5c86280fe4c",
+  "rust_std_official_archive_sha256_verified": true,
+  "desktop_external_ffmpeg_verified": true,
+  "android_version_code": 2,
+  "android_native_upgrade_test": "Signed v1 to signed v2, Android API 35 x86_64 emulator; ARM64 packaged but not executed on a physical device.",
+  "native_update_scope": "Desktop native replacement rehearsal; not a historical stable upgrade; beta is manual.",
+  "source_archives_sha256_verified": true,
+  "source_count": 109
+}

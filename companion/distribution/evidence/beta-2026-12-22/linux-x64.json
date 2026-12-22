@@ -1,0 +1,21 @@
+{
+  "platform": "linux-x64",
+  "version": "2.2.0",
+  "architecture": "x86_64",
+  "engine_self_test": true,
+  "runtime_self_test": true,
+  "external_ffmpeg": true,
+  "installed_listener": true,
+  "interactive_consent": true,
+  "public_release_approved": false,
+  "sha256": "c1b50865f5e15e5e3cb155c36041d89afe88737e6b87ead27095ce67735e5dbc",
+  "size": 42881414,
+  "native_installation": true,
+  "native_update": true,
+  "native_update_scope": "same-version native binary; simulated previous metadata; ephemeral signature and local asset transport",
+  "beta_release_approved": true,
+  "distribution_review_complete": true,
+  "distribution_review_scope": "Manual qualified beta, supplemental notices and source archives, no stable-release or automatic-update approval",
+  "ci_run": 51036054492,
+  "notice_archive_sha256": "23e574e5cfb66cbb52e3c43ae469dcaeba318636448c61233ca3539dc5cd7bfc"
+}

@@ -13,7 +13,7 @@ From the repository root:
 The native build workflow produces candidates, not approved releases. Use external engine mode: no FFmpeg is bundled. Notarization, native signatures, complete third-party distribution review, and installation/update qualification are separate requirements. The production public verification key is intentionally public; private keys are never included.
 
 ## Android
-The Android directory is a prototype using Chaquopy. Build with Android SDK 35 and Gradle 8.14.3. It supports authorized progressive MP4 transfers only; native device qualification, stable signing and foreground lifecycle work remain outstanding. Debug packages are not production releases.
+The Android directory is a beta using Chaquopy. Build with Android SDK 35 and Gradle 8.14.3. It supports authorized progressive MP4 transfers only in the Android app. The exact release-signed APK was installed, initialized Python, tested consent, and upgraded from versionCode 1 to 2 on an API 35 x86_64 emulator. Physical ARM64 device testing and deeper foreground lifecycle qualification remain outstanding. Debug packages are not production releases.
 
 Third-party dependencies have their own licenses. This repository licenses original Companion source only.
 
@@ -23,3 +23,9 @@ check rejects any embedded Windows API-set/UCRT/VC runtime DLL from this mode.
 The Ubuntu source collection records exact source package versions and validates
 source members against the SHA-256 entries in their Launchpad .dsc descriptors;
 that evidence alone is not final redistribution approval.
+
+## Published manual beta (2026-12-22)
+
+Five assets are published via the separate signed beta catalogue, never the stable automatic updater. All five public HTTPS bodies and notice archives were verified from a Mac. See [verification evidence](distribution/evidence/beta-2026-12-22/) and [licenses/source](https://pliplip.com/companion-releases/licenses/). Desktop updates were rehearsed with an ephemeral key and simulated older metadata; this does not establish historical production upgrade compatibility. No iOS native installer is offered.
+
+Repeat public verification with `python companion/distribution/verify_beta_downloads.py --output public-downloads.json`.
