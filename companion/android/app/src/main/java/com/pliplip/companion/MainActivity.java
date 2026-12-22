@@ -7,6 +7,9 @@ import android.widget.*;
 import android.view.View;
 import android.graphics.Color;
 import android.net.Uri;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import java.io.*;
@@ -17,12 +20,22 @@ public class MainActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private TextView status; private EditText url; private CheckBox permission;
     private Button start, save; private File output;
+    private File receiptQueue(){return new File(getFilesDir(),"completion-receipts");}
+    private static void validateMedia(File file) throws IOException {
+        if(!file.isFile()||file.length()<=0)throw new IOException("Empty output");
+        MediaExtractor extractor=new MediaExtractor();
+        try {
+            extractor.setDataSource(file.getAbsolutePath()); boolean video=false,audio=false;
+            for(int i=0;i<extractor.getTrackCount();i++){String mime=extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME);if(mime!=null){video|=mime.startsWith("video/");audio|=mime.startsWith("audio/");}}
+            if(!video||!audio)throw new IOException("Missing media tracks");
+        }finally{extractor.release();}
+    }
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(24,40,24,24);l.setBackgroundColor(Color.WHITE);
         TextView title=new TextView(this);title.setText("PLIPLIP");title.setTextSize(34);title.setTextColor(Color.BLACK);l.addView(title);
-        TextView note=new TextView(this);note.setText("Android prototype · progressive MP4 only");l.addView(note);
+        TextView note=new TextView(this);note.setText("Android beta · progressive MP4 only. Anonymous completion receipt; no video or URL is sent to PLIPLIP.");l.addView(note);
         url=new EditText(this);url.setHint("https://www.youtube.com/…");url.setSingleLine(true);url.setInputType(17);l.addView(url);
         permission=new CheckBox(this);permission.setText("I own this video or have permission to download it.");l.addView(permission);
         start=new Button(this);start.setText("Download");start.setEnabled(false);l.addView(start);
@@ -33,6 +46,7 @@ public class MainActivity extends Activity {
             if(!Python.isStarted())Python.start(new AndroidPlatform(this));
             String v=Python.getInstance().getModule("local_engine").callAttr("self_test").toString();
             runOnUiThread(()->{status.setText(v);start.setEnabled(true);});
+            try{Python.getInstance().getModule("completion_report").callAttr("flush",receiptQueue().getAbsolutePath());}catch(Exception ignored){}
         }catch(Exception e){android.util.Log.e("PLIPLIP_PYTHON", "Local Python initialization failed", e);runOnUiThread(()->status.setText("Local engine unavailable"));}});
         start.setOnClickListener(v->{
             if(!permission.isChecked()){status.setText("Confirm download permission.");return;}
@@ -40,8 +54,13 @@ public class MainActivity extends Activity {
             worker.submit(()->{
                 try{
                     File dir=new File(getCacheDir(),"download-"+System.nanoTime());
+                    PyObject reporter=Python.getInstance().getModule("completion_report"),receipt=null;
+                    try{receipt=reporter.callAttr("begin");}catch(Exception ignored){}
                     String file=Python.getInstance().getModule("local_engine").callAttr("download",link,dir.getAbsolutePath(),new Progress()).toString();
-                    output=new File(file);runOnUiThread(()->{status.setText("100% · MP4 ready");save.setVisibility(View.VISIBLE);start.setEnabled(true);});
+                    output=new File(file);validateMedia(output);
+                    try{if(receipt!=null)reporter.callAttr("record",receiptQueue().getAbsolutePath(),receipt);}catch(Exception ignored){}
+                    runOnUiThread(()->{status.setText("100% · MP4 ready");save.setVisibility(View.VISIBLE);start.setEnabled(true);});
+                    try{reporter.callAttr("flush",receiptQueue().getAbsolutePath());}catch(Exception ignored){}
                 }catch(Exception e){runOnUiThread(()->{status.setText("Download unavailable or source refused access. No retry bypass.");start.setEnabled(true);});}
             });
         });

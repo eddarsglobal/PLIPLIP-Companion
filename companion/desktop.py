@@ -1,4 +1,5 @@
 """Local PLIPLIP companion. No cookies or account credentials are collected."""
+import completion_report
 import argparse,hashlib,hmac,json,math,os,re,secrets,shutil,signal,subprocess,sys,threading,time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -14,6 +15,7 @@ PAIRED=False
 ATTEMPTS=[]
 CONSENT_PENDING=False
 DEST=Path.home()/"Downloads"/"PLIPLIP"
+RECEIPTS=Path.home()/".pliplip"/"completion-receipts"
 ACTIVE=None
 UPDATING=False
 QUALITIES=("original","144","240","360","480","720","1080","1440","2160","4320")
@@ -274,6 +276,8 @@ def run(job):
             if job["status"]=="cancelled":return
             job.pop("phase",None);job.pop("phase_progress",None)
             job.update(file=str(files[0]),filename=files[0].name,filenames=[f.name for f in files],downloaded_bytes=sum(f.stat().st_size for f in files),status="complete",progress=100)
+        if completion_report.record(RECEIPTS,job.get("completion_receipt")):
+            threading.Thread(target=completion_report.flush,args=(RECEIPTS,),daemon=True).start()
     except Exception as e:
         if job["status"]!="cancelled":job.update(status="failed",error=str(e)[:250])
         folder=DEST/job["id"]
@@ -399,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
                     if len(JOBS)>=20:
                         key=next(iter(JOBS));JOBS.pop(key)
                     ident=secrets.token_hex(8)
-                    job=dict(id=ident,url=url,**choices,status="queued",progress=None)
+                    job=dict(id=ident,url=url,**choices,status="queued",progress=None,completion_receipt=data.get("completion_receipt"))
                     JOBS[ident]=job;ACTIVE=ident
                     threading.Thread(target=run,args=(job,),daemon=True).start()
                 return self.reply(202,public(job))
@@ -423,6 +427,7 @@ def update_loop(server):
     global UPDATING
     import release_update as updater
     while True:
+        completion_report.flush(RECEIPTS)
         try:
             if updater.installed_here():
                 with LOCK:idle=not ACTIVE and not CONSENT_PENDING and not UPDATING

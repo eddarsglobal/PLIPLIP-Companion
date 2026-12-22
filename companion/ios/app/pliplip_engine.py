@@ -79,3 +79,19 @@ def download(request):
         blocked=any(x in reason for x in ('confirm you','sign in','403','429','not a bot','login','private','not available','access denied'))
         cancelled=(root/'cancel').exists()
         return reply(ok=False,code='cancelled' if cancelled else 'source_refused' if blocked else 'unavailable',exception_type=type(e).__name__,message='Source refused access' if blocked else 'No compatible complete progressive MP4')
+
+
+# Only the Swift model calls record after native AVFoundation track/export validation.
+def begin_receipt(_):
+    import completion_report
+    return reply(receipt=completion_report.begin())
+
+def record_receipt(request):
+    import completion_report
+    r=json.loads(request)
+    return reply(ok=completion_report.record(r["directory"],r.get("receipt")))
+
+def flush_receipts(request):
+    import completion_report
+    completion_report.flush(json.loads(request)["directory"])
+    return reply(ok=True)

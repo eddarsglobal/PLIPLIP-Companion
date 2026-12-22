@@ -1,5 +1,5 @@
 plugins { id 'com.android.application'; id 'com.chaquo.python' }
-def testVersionCode = providers.gradleProperty("pliplipTestVersionCode").map { it.toInteger() }.orElse(1).get()
+def testVersionCode = providers.gradleProperty("pliplipTestVersionCode").map { it.toInteger() }.orElse(3).get()
 android {
     namespace 'com.pliplip.companion'
     compileSdk 35
@@ -8,7 +8,7 @@ android {
         minSdk 24
         targetSdk 35
         versionCode = testVersionCode
-        versionName '0.1.0-prototype'
+        versionName '0.1.1-beta'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

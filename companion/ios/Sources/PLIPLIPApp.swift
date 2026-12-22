@@ -29,6 +29,7 @@ private func callEngine(_ name: String, _ payload: [String:Any]) async -> [Strin
     private var polling: Task<Void,Never>?
     private var initialized = false
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    private var receiptDirectory: String { documents.appendingPathComponent("completion-receipts",isDirectory:true).path }
 
     func open(_ url: URL) {
         guard !busy,let c = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -59,6 +60,7 @@ private func callEngine(_ name: String, _ payload: [String:Any]) async -> [Strin
         ready = r["ok"] as? Bool == true
         status = ready ? "Moteur local prêt · yt-dlp \(r["yt_dlp"] as? String ?? "")" : "Moteur local indisponible : \(r["message"] as? String ?? "initialisation échouée")"
         writeEvidence("engine.json",r)
+        Task { _ = await callEngine("flush_receipts",["directory":receiptDirectory]) }
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let n=args.firstIndex(of:"--qualification-video"),args.count>n+1,validLink(args[n+1]) { link=args[n+1];authorized=false }
@@ -84,6 +86,7 @@ private func callEngine(_ name: String, _ payload: [String:Any]) async -> [Strin
                     }
                 }
             }
+            let ticket=await callEngine("begin_receipt",[:])
             let r=await callEngine("download",["url":link,"folder":root.path,"height":height])
             polling?.cancel();polling=nil
             guard r["ok"] as? Bool == true else {
@@ -114,7 +117,12 @@ private func callEngine(_ name: String, _ payload: [String:Any]) async -> [Strin
                 if !includeVideo {try FileManager.default.removeItem(at:source)}
             }
             for n in ["progress.json","cancel"] {try? FileManager.default.removeItem(at:root.appendingPathComponent(n))}
+            guard !outputs.isEmpty, outputs.allSatisfy({ file in ((try? file.resourceValues(forKeys:[.fileSizeKey]))?.fileSize ?? 0) > 0 }) else {throw CocoaError(.fileReadCorruptFile)}
+            if let receipt=ticket["receipt"] as? [String:Any] {
+                _ = await callEngine("record_receipt",["directory":receiptDirectory,"receipt":receipt])
+            }
             files=outputs;percent=100;status="Téléchargement terminé sur cet iPhone."
+            Task { _ = await callEngine("flush_receipts",["directory":receiptDirectory]) }
             writeEvidence("last-download.json",["ok":true,"video_tracks":v.count,"audio_tracks":a.count,"duration":duration.seconds,"height":r["height"] ?? 0,"bytes":r["bytes"] ?? 0,"files":outputs.map{$0.lastPathComponent}])
         } catch {
             polling?.cancel();polling=nil
@@ -192,7 +200,7 @@ struct CompanionView: View {
                 Text(model.status).font(.footnote).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.center).accessibilityIdentifier("engineStatus")
                 if model.transferred>0&&model.busy {Text(ByteCountFormatter.string(fromByteCount:model.transferred,countStyle:.file)).font(.caption2).foregroundStyle(.secondary).frame(maxWidth:.infinity)}
                 ForEach(model.files,id:\.self) { file in ShareLink(item:file) {Label(file.pathExtension.uppercased()+" · Enregistrer ou partager",systemImage:"square.and.arrow.up").frame(maxWidth:.infinity).padding(12)}.background(.thinMaterial,in:RoundedRectangle(cornerRadius:14)) }
-                Text("Téléchargement local autorisé uniquement. Les restrictions de la source restent applicables. Aucune collecte de cookies ou d’identifiants.").font(.caption2).foregroundStyle(.secondary)
+                Text("Téléchargement local autorisé uniquement. Les restrictions de la source restent applicables. Aucune collecte de cookies ou d’identifiants. Seul un reçu anonyme de réussite est transmis à PLIPLIP.").font(.caption2).foregroundStyle(.secondary)
             }.padding(22)
         }.task{await model.initialize()}.onOpenURL{model.open($0)}
     }
