@@ -27,7 +27,6 @@ jobs:
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$ANDROID_HOME" "$ANDROID_HOME" >> "$GITHUB_ENV"
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           echo no | avdmanager create avd --force --name pliplip-ci --package "system-images;android-35;google_apis;x86_64"
-          nohup emulator -avd pliplip-ci -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
       - name: Build two versions under one disposable signing identity
         shell: bash
         working-directory: companion/android
@@ -46,7 +45,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 180 adb wait-for-device
+          adb start-server
+          emulator -accel-check
+          emulator -avd pliplip-ci -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'kill "$emu_pid" 2>/dev/null || true' EXIT
+          if ! timeout 180 adb wait-for-device; then
+            tail -100 "$RUNNER_TEMP/emulator.log"; exit 1
+          fi
           for i in $(seq 1 90); do
             if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
             sleep 2
@@ -76,4 +82,6 @@ jobs:
           verify_app 2
           echo "PASS: native Android install + same-signer versionCode upgrade + Python initialization (test signing only)"
       - if: always()
-        run: adb emu kill || true
+        run: |
+          adb emu kill || true
+          test ! -f "$RUNNER_TEMP/emulator.log" || tail -50 "$RUNNER_TEMP/emulator.log"
