@@ -1,6 +1,19 @@
 name: Android native installation and update
 on:
   workflow_dispatch:
+    inputs:
+      signed_fixture_tag:
+        description: Unpublished signed qualification fixture tag (empty for debug)
+        type: string
+        required: false
+      signed_sha256_v1:
+        description: SHA256 of signed APK versionCode 1
+        type: string
+        required: false
+      signed_sha256_v2:
+        description: SHA256 of signed APK versionCode 2
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -32,6 +45,7 @@ jobs:
           echo no | avdmanager create avd --force --name pliplip-ci --path "$ANDROID_AVD_HOME/pliplip-ci.avd" --package "system-images;android-35;google_apis;x86_64"
           emulator -list-avds | grep -Fx pliplip-ci
       - name: Build two versions under one disposable signing identity
+        if: inputs.signed_fixture_tag == ''
         shell: bash
         working-directory: companion/android
         run: |
@@ -49,6 +63,28 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v1.apk"
           "$G" --no-daemon --max-workers=2 :app:assembleDebug -PpliplipTestVersionCode=2
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v2.apk"
+      - name: Retrieve exact signed release qualification fixtures
+        if: inputs.signed_fixture_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIXTURE_TAG: ${{ inputs.signed_fixture_tag }}
+          SHA_V1: ${{ inputs.signed_sha256_v1 }}
+          SHA_V2: ${{ inputs.signed_sha256_v2 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$FIXTURE_TAG" =~ ^qualification-android-[0-9]+$ ]]
+          [[ "$SHA_V1" =~ ^[0-9a-f]{64}$ && "$SHA_V2" =~ ^[0-9a-f]{64}$ ]]
+          gh release view "$FIXTURE_TAG" --json isDraft --jq .isDraft | grep -Fx true
+          gh release download "$FIXTURE_TAG" --pattern 'v?.apk' --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$SHA_V1" "$RUNNER_TEMP/v1.apk" "$SHA_V2" "$RUNNER_TEMP/v2.apk" | sha256sum -c
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for v in 1 2; do
+            "$signer" verify --verbose --print-certs "$RUNNER_TEMP/v$v.apk" | tee "$RUNNER_TEMP/signature$v.txt"
+            grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/signature$v.txt"
+            grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature$v.txt" > "$RUNNER_TEMP/signer$v.txt"
+          done
+          cmp "$RUNNER_TEMP/signer1.txt" "$RUNNER_TEMP/signer2.txt"
       - name: Install, start local engine and replace with newer version
         shell: bash
         run: |
@@ -136,7 +172,8 @@ jobs:
           adb install -r "$RUNNER_TEMP/v2.apk"
           verify_app 2
           consent_test
-          echo "PASS: native Android install + same-signer versionCode upgrade + Python initialization (test signing only)"
+          sha256sum "$RUNNER_TEMP/v1.apk" "$RUNNER_TEMP/v2.apk"
+          echo "PASS: native Android install + same-signer versionCode upgrade + Python initialization"
       - if: always()
         run: |
           adb emu kill || true

@@ -10,6 +10,7 @@ on:
           - windows-only
           - linux-and-macos-intel
           - all-desktop
+          - macos-only
         default: windows-and-apple-silicon
       engine_mode:
         description: FFmpeg distribution mode
@@ -31,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.targets == 'all-desktop' && '[{"runner":"windows-2022","target":"windows-x64"},{"runner":"macos-15","target":"macos-arm64"},{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"ubuntu-22.04","target":"linux-x64"}]' || (inputs.targets == 'linux-and-macos-intel' && '[{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"ubuntu-22.04","target":"linux-x64"}]' || inputs.targets == 'windows-only' && '[{"runner":"windows-2022","target":"windows-x64"}]' || '[{"runner":"windows-2022","target":"windows-x64"},{"runner":"macos-15","target":"macos-arm64"}]')) }}
+        include: ${{ fromJSON(inputs.targets == 'macos-only' && '[{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"macos-15","target":"macos-arm64"}]' || inputs.targets == 'all-desktop' && '[{"runner":"windows-2022","target":"windows-x64"},{"runner":"macos-15","target":"macos-arm64"},{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"ubuntu-22.04","target":"linux-x64"}]' || (inputs.targets == 'linux-and-macos-intel' && '[{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"ubuntu-22.04","target":"linux-x64"}]' || inputs.targets == 'windows-only' && '[{"runner":"windows-2022","target":"windows-x64"}]' || '[{"runner":"windows-2022","target":"windows-x64"},{"runner":"macos-15","target":"macos-arm64"}]')) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -50,13 +51,16 @@ jobs:
         run: |
           set -euo pipefail
           if command -v ffmpeg && command -v ffprobe; then exit 0; fi
-          conda_exe=$(command -v conda || true)
-          if [ -z "$conda_exe" ]; then
-            for candidate in /usr/local/miniconda/bin/conda /opt/miniconda/bin/conda "$HOME/miniconda3/bin/conda"; do
-              if [ -x "$candidate" ]; then conda_exe="$candidate"; break; fi
-            done
-          fi
-          test -n "$conda_exe" || { echo 'Runner Conda runtime unavailable'; exit 1; }
+          case "$(uname -m)" in
+            x86_64) sha=2852b36316bea41257e46078fb2c0562fa0fd05d9f0d3f5fb242abe449edea7e ;;
+            arm64) sha=f509ae502e54439ac040dc2bd16fe4fb6e94fcc69d268bc3ed4043e055bbcf73 ;;
+            *) exit 1 ;;
+          esac
+          file="Miniforge3-26.11.0-0-MacOSX-$(uname -m).sh"
+          curl --retry 2 -fsSLo "$RUNNER_TEMP/$file" "https://github.com/conda-forge/miniforge/releases/download/26.11.0-0/$file"
+          printf '%s  %s\n' "$sha" "$RUNNER_TEMP/$file" | shasum -a 256 -c
+          bash "$RUNNER_TEMP/$file" -b -p "$RUNNER_TEMP/pliplip-miniforge"
+          conda_exe="$RUNNER_TEMP/pliplip-miniforge/bin/conda"
           "$conda_exe" create --yes --prefix "$RUNNER_TEMP/pliplip-ffmpeg" --override-channels -c conda-forge ffmpeg
           "$RUNNER_TEMP/pliplip-ffmpeg/bin/ffmpeg" -version
           "$RUNNER_TEMP/pliplip-ffmpeg/bin/ffprobe" -version
