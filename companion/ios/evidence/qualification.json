@@ -17,5 +17,6 @@
   "physical_python_tls": "passed",
   "physical_https_mp4_tracks_m4a": "passed",
   "public_mobile_catalog": "Android APK only; iOS explicit installed app link only; real Chromium mobile emulation",
-  "physical_job_directory_entries_after_refusal": 0
+  "physical_job_directory_entries_after_refusal": 0,
+  "physical_public_safari_handoff": "owner confirmed pliplip.com/fr/ opens installed iOS companion with link prefilled; no second download requested"
 }
