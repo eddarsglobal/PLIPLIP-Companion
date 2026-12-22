@@ -75,13 +75,15 @@ jobs:
             adb shell am start -W -n "$pkg/com.pliplip.companion.MainActivity"
             for i in $(seq 1 25); do
               adb shell uiautomator dump /sdcard/pliplip-ci.xml >/dev/null 2>&1 || true
-              if adb shell cat /sdcard/pliplip-ci.xml 2>/dev/null | grep -q 'Python / yt-dlp .* ready'; then
+              adb shell cat /sdcard/pliplip-ci.xml > "$RUNNER_TEMP/engine-ui.xml" 2>/dev/null || true
+              if grep -q 'Python / yt-dlp .* ready' "$RUNNER_TEMP/engine-ui.xml"; then
                 echo "NATIVE_ENGINE_READY versionCode=$version"
                 return 0
               fi
               sleep 2
             done
-            adb logcat -d -s AndroidRuntime:E | tail -50
+            cat "$RUNNER_TEMP/engine-ui.xml" || true
+            adb logcat -d -t 300 | tail -150
             return 1
           }
           consent_test() {
