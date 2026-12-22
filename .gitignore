@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.build-venv/
+build/
+dist/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.pem
+*.key
+*.apk
+*.exe
+*.tar.gz

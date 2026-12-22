@@ -1,0 +1,61 @@
+name: Companion native candidates
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: Native build targets
+        type: choice
+        options:
+          - windows-and-apple-silicon
+          - windows-only
+          - linux-and-macos-intel
+          - all-desktop
+        default: windows-and-apple-silicon
+      engine_mode:
+        description: FFmpeg distribution mode
+        type: choice
+        options:
+          - external
+          - bundled
+        default: external
+      included_budget_confirmed:
+        description: Confirm that Actions spending above included usage is blocked
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  candidates:
+    if: inputs.included_budget_confirmed == true
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.targets == 'all-desktop' && '[{"runner":"windows-2022","target":"windows-x64"},{"runner":"macos-15","target":"macos-arm64"},{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"ubuntu-22.04","target":"linux-x64"}]' || (inputs.targets == 'linux-and-macos-intel' && '[{"runner":"macos-15-intel","target":"macos-x64"},{"runner":"ubuntu-22.04","target":"linux-x64"}]' || inputs.targets == 'windows-only' && '[{"runner":"windows-2022","target":"windows-x64"}]' || '[{"runner":"windows-2022","target":"windows-x64"},{"runner":"macos-15","target":"macos-arm64"}]')) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Windows' && inputs.engine_mode == 'bundled'
+        run: choco install ffmpeg --yes --no-progress
+      - if: runner.os == 'macOS' && inputs.engine_mode == 'bundled'
+        run: brew install ffmpeg
+      - if: runner.os == 'Linux' && inputs.engine_mode == 'bundled'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk
+      - if: runner.os == 'Linux' && inputs.engine_mode == 'external'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+      - run: python -m pip install -r companion/distribution/requirements.txt
+      - run: python -m unittest discover -s companion -p 'test_*.py'
+      - run: python companion/distribution/build.py ${{ inputs.engine_mode == 'external' && '--external-engine' || '' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-${{ matrix.target }}
+          path: |
+            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/pliplip-*.exe
+            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/pliplip-*.tar.gz
+            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/qualification.json
+            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/notices/*
+          retention-days: 7
+          if-no-files-found: error
