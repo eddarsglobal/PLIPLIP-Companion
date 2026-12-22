@@ -26,6 +26,6 @@ that evidence alone is not final redistribution approval.
 
 ## Published manual beta (2026-12-22)
 
-Five assets are published via the separate signed beta catalogue, never the stable automatic updater. All five public HTTPS bodies and notice archives were verified from a Mac. See [verification evidence](distribution/evidence/beta-2026-12-22/) and [licenses/source](https://pliplip.com/companion-releases/licenses/). Desktop updates were rehearsed with an ephemeral key and simulated older metadata; this does not establish historical production upgrade compatibility. No iOS native installer is offered.
+Five assets are published via the separate signed beta catalogue, never the stable automatic updater. All five public HTTPS bodies and notice archives were verified from a Mac. See [verification evidence](distribution/evidence/beta-2026-12-22/) and [licenses/source](https://pliplip.com/companion-releases/licenses/). Desktop updates were rehearsed with an ephemeral key and simulated older metadata; this does not establish historical production upgrade compatibility. No public iOS installer is offered. See [native iOS source and personal build instructions](ios/README.md).
 
 Repeat public verification with `python companion/distribution/verify_beta_downloads.py --output public-downloads.json`.

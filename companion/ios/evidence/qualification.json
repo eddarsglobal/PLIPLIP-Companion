@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-22",
+  "arm64_compile_unsigned": "passed",
+  "arm64_development_signed_build": "passed",
+  "codesign_deep_strict": "passed",
+  "device_model": "iPhone 13 Pro Max",
+  "profile_expiration_utc": "2026-12-29T11:50:12Z",
+  "physical_install": "passed",
+  "physical_launch": "pending explicit iOS development certificate trust",
+  "simulator": "iOS 18.3 x86_64",
+  "simulator_python_tls": "passed",
+  "simulator_https_mp4_tracks_m4a": "passed",
+  "offline_engine_tests": 5,
+  "youtube_real_transfer": "not tested",
+  "public_distribution": "not offered",
+  "paid_services_usd": 0
+}

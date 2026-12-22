@@ -1,0 +1,9 @@
+.runtime/
+PLIPLIP-iOS.xcodeproj/
+build/
+DerivedData/
+*.xcuserstate
+__pycache__/
+*.pyc
+
+build-device/

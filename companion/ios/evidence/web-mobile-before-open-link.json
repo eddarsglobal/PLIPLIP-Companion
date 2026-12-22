@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "viewport": 390,
+      "rows": [
+        {
+          "name": "Android",
+          "link": "/companion-releases/beta/pliplip-android-0.1.0.apk"
+        }
+      ],
+      "catalogVisible": true,
+      "mediaHidden": true,
+      "hasHorizontalOverflow": false,
+      "userAgent": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36"
+    },
+    {
+      "viewport": 390,
+      "rows": [
+        {
+          "name": "iOS",
+          "link": null
+        }
+      ],
+      "catalogVisible": true,
+      "mediaHidden": true,
+      "hasHorizontalOverflow": false,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
+    }
+  ],
+  "scope": "Real Chromium, Android and iPhone UA and viewport emulation, simulated absent local helper; not physical mobile hardware"
+}
