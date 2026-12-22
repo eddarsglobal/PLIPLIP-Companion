@@ -1,0 +1,69 @@
+name: Android native installation and update
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare disposable Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd --force --name pliplip-ci --package "system-images;android-35;google_apis;x86_64"
+          nohup emulator -avd pliplip-ci -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+      - name: Build two versions under one disposable signing identity
+        shell: bash
+        working-directory: companion/android
+        run: |
+          set -euo pipefail
+          curl -fsSLo "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+          expected=$(curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256)
+          printf '%s  %s\n' "$expected" "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          G="$RUNNER_TEMP/gradle-8.14.3/bin/gradle"
+          "$G" --no-daemon --max-workers=2 :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v1.apk"
+          "$G" --no-daemon --max-workers=2 :app:assembleDebug -PpliplipTestVersionCode=2
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v2.apk"
+      - name: Install, start local engine and replace with newer version
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          pkg=com.pliplip.companion.prototype
+          verify_app() {
+            local version="$1"
+            adb shell dumpsys package "$pkg" | grep "versionCode=$version "
+            adb shell am start -W -n "$pkg/com.pliplip.companion.MainActivity"
+            for i in $(seq 1 25); do
+              adb shell uiautomator dump /sdcard/pliplip-ci.xml >/dev/null 2>&1 || true
+              if adb shell cat /sdcard/pliplip-ci.xml 2>/dev/null | grep -q 'Python / yt-dlp .* ready'; then
+                echo "NATIVE_ENGINE_READY versionCode=$version"
+                return 0
+              fi
+              sleep 2
+            done
+            adb logcat -d -s AndroidRuntime:E | tail -50
+            return 1
+          }
+          adb install "$RUNNER_TEMP/v1.apk"
+          verify_app 1
+          adb shell am force-stop "$pkg"
+          adb install -r "$RUNNER_TEMP/v2.apk"
+          verify_app 2
+          echo "PASS: native Android install + same-signer versionCode upgrade + Python initialization (test signing only)"
+      - if: always()
+        run: adb emu kill || true
