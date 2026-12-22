@@ -1,5 +1,9 @@
 pluginManagement {
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    repositories {
+        google { content { excludeGroupAndSubgroups("com.chaquo.python") } }
+        mavenCentral()
+        gradlePluginPortal { content { excludeGroupAndSubgroups("com.chaquo.python") } }
+    }
     // Resolve the official Maven Central implementation directly when the
     // plugin marker is temporarily unavailable on a clean CI runner.
     resolutionStrategy {
@@ -8,6 +12,6 @@ pluginManagement {
         }
     }
 }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google { content { excludeGroupAndSubgroups("com.chaquo.python") } }; mavenCentral() } }
 rootProject.name = "PLIPLIP Android Prototype"
 include ':app'
