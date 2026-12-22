@@ -46,7 +46,21 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_BOTTLE_SOURCE_FALLBACK: '1'
-        run: command -v ffmpeg && command -v ffprobe || brew install --force-bottle ffmpeg
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg && command -v ffprobe; then exit 0; fi
+          conda_exe=$(command -v conda || true)
+          if [ -z "$conda_exe" ]; then
+            for candidate in /usr/local/miniconda/bin/conda /opt/miniconda/bin/conda "$HOME/miniconda3/bin/conda"; do
+              if [ -x "$candidate" ]; then conda_exe="$candidate"; break; fi
+            done
+          fi
+          test -n "$conda_exe" || { echo 'Runner Conda runtime unavailable'; exit 1; }
+          "$conda_exe" create --yes --prefix "$RUNNER_TEMP/pliplip-ffmpeg" --override-channels -c conda-forge ffmpeg
+          "$RUNNER_TEMP/pliplip-ffmpeg/bin/ffmpeg" -version
+          "$RUNNER_TEMP/pliplip-ffmpeg/bin/ffprobe" -version
+          echo "$RUNNER_TEMP/pliplip-ffmpeg/bin" >> "$GITHUB_PATH"
       - if: runner.os == 'Linux' && inputs.engine_mode == 'bundled'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk xvfb xdotool
       - if: runner.os == 'Linux' && inputs.engine_mode == 'external'
