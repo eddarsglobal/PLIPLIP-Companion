@@ -62,6 +62,7 @@ def audit(toc, output):
             except ValueError:
                 item["origin"]="unresolved"
         records.append(item)
+    records.sort(key=lambda item: (item["destination"],item["name"],item["type"],item["sha256"] or ""))
     report={"platform":sys.platform,"python":sys.version.split()[0],"native_files":records,
             "distribution_review_complete":False,"note":"Package notices and exact hashes do not by themselves establish redistribution rights or source obligations."}
     (output/"native-inventory.json").write_text(json.dumps(report,indent=2))
