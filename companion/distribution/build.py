@@ -22,6 +22,9 @@ elif sys.platform=="win32":
  binaries=[pairs[0],pairs[0].with_name("ffprobe.exe")]
 else:
  binaries=[shutil.which(name) for name in ("ffmpeg","ffprobe")]
+# The non-interactive application does not need GNU Readline. Exclude its
+# Python extension and let the native inventory check confirm it is absent.
+args+=["--exclude-module","readline"]
 args+=["--add-data",str(notices)+os.pathsep+"notices"]
 for path in binaries:
  if not path:raise SystemExit("Missing FFmpeg engine")
