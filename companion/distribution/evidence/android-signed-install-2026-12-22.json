@@ -1,0 +1,11 @@
+{
+  "sha256": "1fbaa97c0e1ed61767e77ea968a34b8258c510c004542ff7807e76bddcbe0f4f",
+  "size": 44841688,
+  "apk_v2_signature_verified": true,
+  "apk_v3_signature_verified": true,
+  "native_installation": true,
+  "activity_launch": true,
+  "python_initialization": "not confirmed by test log",
+  "interactive_consent": "not confirmed by test log",
+  "public_release_approved": false
+}
