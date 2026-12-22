@@ -37,7 +37,11 @@ jobs:
           printf '%s  %s\n' "$expected" "$RUNNER_TEMP/gradle.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           G="$RUNNER_TEMP/gradle-8.14.3/bin/gradle"
-          "$G" --no-daemon --max-workers=2 :app:assembleDebug
+          for attempt in 1 2 3; do
+            if "$G" --no-daemon --max-workers=2 :app:assembleDebug; then break; fi
+            test "$attempt" -lt 3 || exit 1
+            sleep 10
+          done
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v1.apk"
           "$G" --no-daemon --max-workers=2 :app:assembleDebug -PpliplipTestVersionCode=2
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v2.apk"
