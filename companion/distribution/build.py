@@ -13,6 +13,7 @@ folder=ROOT/"build"/("external-release" if external else "release")/target;folde
 dist=folder/"dist"
 (folder/"native-consent.json").unlink(missing_ok=True)
 notices=collect(folder/"notices")
+shutil.copytree(ROOT/"distribution"/"rust-notices",notices/"rust",dirs_exist_ok=True)
 args=[sys.executable,"-m","PyInstaller","--noconfirm","--clean","--name","PLIPLIP Companion" if sys.platform=="darwin" else "pliplip-companion","--distpath",str(dist),"--workpath",str(folder/"work"),"--specpath",str(folder),"--collect-all","yt_dlp"]
 # Chocolatey puts launcher shims on PATH, not redistributable engine binaries.
 if external:

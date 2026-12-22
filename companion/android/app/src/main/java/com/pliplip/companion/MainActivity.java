@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
             if(!Python.isStarted())Python.start(new AndroidPlatform(this));
             String v=Python.getInstance().getModule("local_engine").callAttr("self_test").toString();
             runOnUiThread(()->{status.setText(v);start.setEnabled(true);});
-        }catch(Exception e){runOnUiThread(()->status.setText("Local engine unavailable"));}});
+        }catch(Exception e){android.util.Log.e("PLIPLIP_PYTHON", "Local Python initialization failed", e);runOnUiThread(()->status.setText("Local engine unavailable"));}});
         start.setOnClickListener(v->{
             if(!permission.isChecked()){status.setText("Confirm download permission.");return;}
             String link=url.getText().toString().trim();start.setEnabled(false);save.setVisibility(View.GONE);status.setText("Preparing…");
