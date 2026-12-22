@@ -14,6 +14,16 @@ on:
         description: SHA256 of signed APK versionCode 2
         type: string
         required: false
+      previous_version_code:
+        description: Expected installed versionCode (signed fixtures)
+        type: number
+        required: false
+        default: 1
+      next_version_code:
+        description: Expected upgraded versionCode (signed fixtures)
+        type: number
+        required: false
+        default: 2
 permissions:
   contents: read
 jobs:
@@ -119,9 +129,14 @@ jobs:
           done
           cmp "$RUNNER_TEMP/signer1.txt" "$RUNNER_TEMP/signer2.txt"
       - name: Install, start local engine and replace with newer version
+        env:
+          PREVIOUS: ${{ inputs.previous_version_code }}
+          NEXT: ${{ inputs.next_version_code }}
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$PREVIOUS" =~ ^[1-9][0-9]{0,8}$ && "$NEXT" =~ ^[1-9][0-9]{0,8}$ ]]
+          (( NEXT > PREVIOUS ))
           adb start-server
           emulator -accel-check
           emulator -list-avds | grep -Fx pliplip-ci
@@ -199,11 +214,11 @@ jobs:
             return 1
           }
           adb install "$RUNNER_TEMP/v1.apk"
-          verify_app 1
+          verify_app "$PREVIOUS"
           consent_test
           adb shell am force-stop "$pkg"
           adb install -r "$RUNNER_TEMP/v2.apk"
-          verify_app 2
+          verify_app "$NEXT"
           consent_test
           sha256sum "$RUNNER_TEMP/v1.apk" "$RUNNER_TEMP/v2.apk"
           echo "PASS: native Android install + same-signer versionCode upgrade + Python initialization"
