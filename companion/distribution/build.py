@@ -89,7 +89,7 @@ try:
    break
   except (OSError,ValueError):time.sleep(1)
  else:raise RuntimeError("Installed companion listener unavailable")
- if os.environ.get("GITHUB_ACTIONS")=="true" and sys.platform in ("win32","linux"):
+ if os.environ.get("GITHUB_ACTIONS")=="true" and sys.platform in ("win32","linux","darwin"):
   subprocess.run([sys.executable,str(ROOT/"distribution"/"consent_native_ci.py"),str(folder/"native-consent.json")],check=True,timeout=170)
 finally:
  if sys.platform=="win32" and proc.poll() is None:

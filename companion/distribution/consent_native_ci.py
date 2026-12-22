@@ -49,6 +49,11 @@ def click_linux(allow):
         time.sleep(.2)
     raise RuntimeError("Native Linux prompt not found")
 
+def click_macos(allow):
+    label="Autoriser" if allow else "Refuser"
+    script='tell application "System Events"\nrepeat 100 times\ntry\ntell process "osascript"\nclick button "'+label+'" of window 1\nreturn\nend tell\nend try\ndelay 0.2\nend repeat\nerror "Native macOS prompt unavailable"\nend tell'
+    subprocess.run(["osascript","-e",script],check=True,timeout=30)
+
 def test(click):
     assert post("/session")[1]["connected"] is False
     assert post("/inspect")[0]==403
@@ -70,7 +75,7 @@ def test(click):
 if __name__=="__main__":
     if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
         raise RuntimeError("Disposable hosted runner only")
-    click=click_windows if sys.platform=="win32" else click_linux if sys.platform.startswith("linux") else None
+    click=click_windows if sys.platform=="win32" else click_linux if sys.platform.startswith("linux") else click_macos if sys.platform=="darwin" else None
     if click is None:raise RuntimeError("Manual native macOS test required")
     report=test(click)
     Path(sys.argv[1]).write_text(json.dumps(report,indent=2))

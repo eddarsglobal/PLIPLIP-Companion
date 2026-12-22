@@ -41,7 +41,7 @@ jobs:
       - if: runner.os == 'Windows'
         run: choco install ffmpeg --yes --no-progress
       - if: runner.os == 'macOS'
-        run: command -v ffmpeg && command -v ffprobe || (echo 'External FFmpeg not preinstalled; engine qualification remains pending' && test '${{ inputs.engine_mode }}' = external)
+        run: command -v ffmpeg && command -v ffprobe || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ffmpeg
       - if: runner.os == 'Linux' && inputs.engine_mode == 'bundled'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk xvfb xdotool
       - if: runner.os == 'Linux' && inputs.engine_mode == 'external'
