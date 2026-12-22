@@ -4,7 +4,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import release_update as updater
 from collect_notices import collect
-from audit_native import audit
+from audit_native import audit, windows_external_runtime
 external="--external-engine" in sys.argv
 target=updater.platform_id()
 assert target in ("windows-x64","windows-arm64","linux-x64","linux-arm64","macos-x64","macos-arm64")
@@ -37,14 +37,30 @@ else:args+=["--onefile"]+(["--windowed","--icon",str(ROOT/"pliplip.ico")] if sys
 args+=[str(ROOT/"desktop.py")]
 subprocess.run(args,check=True)
 toc=next((folder/"work").rglob("Analysis-00.toc"))
-audit(toc,notices/"native")
-# A second pass includes the exact native inventory and available package notices.
-subprocess.run(args,check=True)
-second=audit(next((folder/"work").rglob("Analysis-00.toc")),folder/"native-recheck")
+external_windows=sys.platform=="win32" and external
+audit(toc,notices/"native",external_windows)
+# Do not redistribute Microsoft system/runtime DLLs with the free external-engine build.
+# Supported Windows systems must provide the official VC++ runtime independently.
+if external_windows:
+ spec=folder/"pliplip-companion.spec"
+ code=spec.read_text(encoding="utf-8")
+ marker="pyz = PYZ(a.pure)"
+ if code.count(marker)!=1:raise RuntimeError("Unexpected generated spec; refusing runtime exclusion")
+ code=code.replace(marker,'from pathlib import PureWindowsPath\ndef ms_external(name):\n    name=PureWindowsPath(name).name.lower()\n    return name.startswith(("api-ms-win-", "vcruntime")) or name in ("ucrtbase.dll", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "concrt140.dll")\na.binaries=[entry for entry in a.binaries if not ms_external(entry[0])]\na.datas=[entry for entry in a.datas if not ms_external(entry[0])]\n'+marker)
+ spec.write_text(code,encoding="utf-8")
+ (notices/"WINDOWS_EXTERNAL_RUNTIME.txt").write_text("Windows 10/11 x64: Microsoft Visual C++ Redistributable must be installed separately from Microsoft. https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist ; FFmpeg and ffprobe separately from their official distributors.",encoding="utf-8")
+ subprocess.run([sys.executable,"-m","PyInstaller","--noconfirm","--clean","--distpath",str(dist),"--workpath",str(folder/"work"),str(spec)],check=True)
+else:
+ subprocess.run(args,check=True)
+second=audit(next((folder/"work").rglob("Analysis-00.toc")),folder/"native-recheck",external_windows)
 first=json.loads((notices/"native"/"native-inventory.json").read_text())
 if second!=first:raise RuntimeError("Native inventory changed during packaging")
 payload=dist/("PLIPLIP Companion.app" if sys.platform=="darwin" else "pliplip-companion.exe" if sys.platform=="win32" else "pliplip-companion")
 exe=updater.command(payload)
+if external_windows:
+ from PyInstaller.archive.readers import CArchiveReader
+ forbidden=[name for name in CArchiveReader(str(exe)).toc if windows_external_runtime(name)]
+ if forbidden:raise RuntimeError(f"Microsoft runtime still embedded: {forbidden}")
 report=folder/"self-test.json"
 report.unlink(missing_ok=True)
 result=subprocess.run([str(exe),"--runtime-test-report" if external else "--self-test-report",str(report)],timeout=120)

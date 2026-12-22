@@ -35,10 +35,15 @@ def linux_owner(path):
             if len(fields)==4:return fields
     return None
 
-def audit(toc, output):
+def windows_external_runtime(name):
+    name=Path(name.replace(chr(92),"/")).name.lower()
+    return name.startswith(("api-ms-win-","vcruntime")) or name in ("ucrtbase.dll", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "concrt140.dll")
+
+def audit(toc, output, external_windows=False):
     output.mkdir(parents=True,exist_ok=True)
     records=[];seen=set()
     for dest,source,kind in entries(ast.literal_eval(toc.read_text())):
+        if external_windows and windows_external_runtime(dest):continue
         if (dest,source) in seen:continue
         seen.add((dest,source));p=Path(source)
         item={"destination":dest,"name":p.name,"type":kind,"sha256":hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None}
