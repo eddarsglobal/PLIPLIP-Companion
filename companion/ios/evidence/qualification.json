@@ -6,12 +6,15 @@
   "device_model": "iPhone 13 Pro Max",
   "profile_expiration_utc": "2026-12-29T11:50:12Z",
   "physical_install": "passed",
-  "physical_launch": "pending explicit iOS development certificate trust",
+  "physical_launch": "passed after explicit iOS certificate trust",
   "simulator": "iOS 18.3 x86_64",
   "simulator_python_tls": "passed",
   "simulator_https_mp4_tracks_m4a": "passed",
   "offline_engine_tests": 5,
   "youtube_real_transfer": "not tested",
   "public_distribution": "not offered",
-  "paid_services_usd": 0
+  "paid_services_usd": 0,
+  "physical_python_tls": "passed",
+  "physical_https_mp4_tracks_m4a": "passed",
+  "public_mobile_catalog": "Android APK only; iOS explicit installed app link only; real Chromium mobile emulation"
 }
