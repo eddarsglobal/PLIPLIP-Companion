@@ -17,11 +17,45 @@ on:
 permissions:
   contents: read
 jobs:
+  signed-fixtures:
+    if: inputs.signed_fixture_tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Retrieve exact signed release qualification fixtures
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          FIXTURE_TAG: ${{ inputs.signed_fixture_tag }}
+          SHA_V1: ${{ inputs.signed_sha256_v1 }}
+          SHA_V2: ${{ inputs.signed_sha256_v2 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$FIXTURE_TAG" =~ ^qualification-android-[0-9]+$ ]]
+          [[ "$SHA_V1" =~ ^[0-9a-f]{64}$ && "$SHA_V2" =~ ^[0-9a-f]{64}$ ]]
+          gh release view "$FIXTURE_TAG" --json isDraft --jq .isDraft | grep -Fx true
+          gh release download "$FIXTURE_TAG" --pattern 'v?.apk' --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$SHA_V1" "$RUNNER_TEMP/v1.apk" "$SHA_V2" "$RUNNER_TEMP/v2.apk" | sha256sum -c
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signed-qualification-fixtures
+          path: |
+            ${{ runner.temp }}/v1.apk
+            ${{ runner.temp }}/v2.apk
+          retention-days: 1
+          if-no-files-found: error
   android:
+    needs: signed-fixtures
+    if: always() && (needs.signed-fixtures.result == 'success' || (inputs.signed_fixture_tag == '' && needs.signed-fixtures.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Prepare disposable Android emulator
         shell: bash
         run: |
@@ -63,20 +97,19 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v1.apk"
           "$G" --no-daemon --max-workers=2 :app:assembleDebug -PpliplipTestVersionCode=2
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v2.apk"
-      - name: Retrieve exact signed release qualification fixtures
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.signed_fixture_tag != ''
+        with:
+          name: signed-qualification-fixtures
+          path: ${{ runner.temp }}
+      - name: Verify exact signed release qualification fixtures
         if: inputs.signed_fixture_tag != ''
         env:
-          GH_TOKEN: ${{ github.token }}
-          FIXTURE_TAG: ${{ inputs.signed_fixture_tag }}
           SHA_V1: ${{ inputs.signed_sha256_v1 }}
           SHA_V2: ${{ inputs.signed_sha256_v2 }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$FIXTURE_TAG" =~ ^qualification-android-[0-9]+$ ]]
-          [[ "$SHA_V1" =~ ^[0-9a-f]{64}$ && "$SHA_V2" =~ ^[0-9a-f]{64}$ ]]
-          gh release view "$FIXTURE_TAG" --json isDraft --jq .isDraft | grep -Fx true
-          gh release download "$FIXTURE_TAG" --pattern 'v?.apk' --dir "$RUNNER_TEMP"
           printf '%s  %s\n' "$SHA_V1" "$RUNNER_TEMP/v1.apk" "$SHA_V2" "$RUNNER_TEMP/v2.apk" | sha256sum -c
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           for v in 1 2; do
