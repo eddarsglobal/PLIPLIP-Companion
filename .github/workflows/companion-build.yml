@@ -41,14 +41,17 @@ jobs:
       - if: runner.os == 'Windows'
         run: choco install ffmpeg --yes --no-progress
       - if: runner.os == 'macOS'
-        run: command -v ffmpeg && command -v ffprobe || brew install ffmpeg
+        run: command -v ffmpeg && command -v ffprobe || (echo 'External FFmpeg not preinstalled; engine qualification remains pending' && test '${{ inputs.engine_mode }}' = external)
       - if: runner.os == 'Linux' && inputs.engine_mode == 'bundled'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk xvfb xdotool
       - if: runner.os == 'Linux' && inputs.engine_mode == 'external'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-tk xvfb xdotool
       - run: python -m pip install -r companion/distribution/requirements.txt
       - run: python -m unittest discover -s companion -p 'test_*.py'
-      - run: python companion/distribution/build.py ${{ inputs.engine_mode == 'external' && '--external-engine' || '' }}
+      - if: runner.os != 'Linux'
+        run: python companion/distribution/build.py ${{ inputs.engine_mode == 'external' && '--external-engine' || '' }}
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a python companion/distribution/build.py ${{ inputs.engine_mode == 'external' && '--external-engine' || '' }}
       - run: python companion/distribution/rehearse_native_ci.py companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -58,6 +61,7 @@ jobs:
             companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/pliplip-*.tar.gz
             companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/qualification.json
             companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/native-update-rehearsal.json
-            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/notices/*
+            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/native-consent.json
+            companion/build/${{ inputs.engine_mode == 'external' && 'external-release' || 'release' }}/${{ matrix.target }}/notices/**
           retention-days: 7
           if-no-files-found: error

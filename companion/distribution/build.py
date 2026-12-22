@@ -4,12 +4,14 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import release_update as updater
 from collect_notices import collect
+from audit_native import audit
 external="--external-engine" in sys.argv
 target=updater.platform_id()
 assert target in ("windows-x64","windows-arm64","linux-x64","linux-arm64","macos-x64","macos-arm64")
 os.chdir(ROOT)
 folder=ROOT/"build"/("external-release" if external else "release")/target;folder.mkdir(parents=True,exist_ok=True)
 dist=folder/"dist"
+(folder/"native-consent.json").unlink(missing_ok=True)
 notices=collect(folder/"notices")
 args=[sys.executable,"-m","PyInstaller","--noconfirm","--clean","--name","PLIPLIP Companion" if sys.platform=="darwin" else "pliplip-companion","--distpath",str(dist),"--workpath",str(folder/"work"),"--specpath",str(folder),"--collect-all","yt_dlp"]
 # Chocolatey puts launcher shims on PATH, not redistributable engine binaries.
@@ -34,6 +36,13 @@ if sys.platform=="darwin":args+=["--onedir","--windowed","--icon",str(ROOT/"plip
 else:args+=["--onefile"]+(["--windowed","--icon",str(ROOT/"pliplip.ico")] if sys.platform=="win32" else [])
 args+=[str(ROOT/"desktop.py")]
 subprocess.run(args,check=True)
+toc=next((folder/"work").rglob("Analysis-00.toc"))
+audit(toc,notices/"native")
+# A second pass includes the exact native inventory and available package notices.
+subprocess.run(args,check=True)
+second=audit(next((folder/"work").rglob("Analysis-00.toc")),folder/"native-recheck")
+first=json.loads((notices/"native"/"native-inventory.json").read_text())
+if second!=first:raise RuntimeError("Native inventory changed during packaging")
 payload=dist/("PLIPLIP Companion.app" if sys.platform=="darwin" else "pliplip-companion.exe" if sys.platform=="win32" else "pliplip-companion")
 exe=updater.command(payload)
 report=folder/"self-test.json"
@@ -63,6 +72,8 @@ try:
    break
   except (OSError,ValueError):time.sleep(1)
  else:raise RuntimeError("Installed companion listener unavailable")
+ if os.environ.get("GITHUB_ACTIONS")=="true" and sys.platform in ("win32","linux"):
+  subprocess.run([sys.executable,str(ROOT/"distribution"/"consent_native_ci.py"),str(folder/"native-consent.json")],check=True,timeout=170)
 finally:
  if sys.platform=="win32" and proc.poll() is None:
   subprocess.run(["taskkill","/PID",str(proc.pid),"/T","/F"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -83,5 +94,5 @@ out=folder/("pliplip-"+target+"-"+updater.VERSION+(".exe" if sys.platform=="win3
 if sys.platform=="win32":shutil.copy2(payload,out)
 else:
  with tarfile.open(out,"w:gz") as archive:archive.add(payload,arcname=payload.name)
-(folder/"qualification.json").write_text(json.dumps({"platform":target,"version":updater.VERSION,"architecture":platform.machine(),"engine_self_test":engine_test,"runtime_self_test":True,"external_ffmpeg":external,"installed_listener":True,"interactive_consent":"not tested","public_release_approved":False,"sha256":updater.digest(out),"size":out.stat().st_size},indent=2))
+(folder/"qualification.json").write_text(json.dumps({"platform":target,"version":updater.VERSION,"architecture":platform.machine(),"engine_self_test":engine_test,"runtime_self_test":True,"external_ffmpeg":external,"installed_listener":True,"interactive_consent":(folder/"native-consent.json").exists(),"public_release_approved":False,"sha256":updater.digest(out),"size":out.stat().st_size},indent=2))
 print(out)
