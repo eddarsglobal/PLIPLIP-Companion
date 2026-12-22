@@ -84,11 +84,56 @@ jobs:
             adb logcat -d -s AndroidRuntime:E | tail -50
             return 1
           }
+          consent_test() {
+            local xml="$RUNNER_TEMP/consent.xml" coords
+            refresh() {
+              adb shell uiautomator dump /sdcard/pliplip-ci.xml >/dev/null
+              adb shell cat /sdcard/pliplip-ci.xml > "$xml"
+            }
+            locate() {
+              python3 - "$xml" "$1" <<'PY_UI'
+          import sys, re, xml.etree.ElementTree as ET
+          for node in ET.parse(sys.argv[1]).iter("node"):
+              if node.get("text", "").casefold() == sys.argv[2].casefold():
+                  x,y,X,Y=map(int,re.findall(r"\d+",node.get("bounds","")))
+                  print((x+X)//2,(y+Y)//2)
+                  break
+          else:
+              raise SystemExit("Native UI control missing")
+          PY_UI
+            }
+            refresh
+            coords=$(locate Download)
+            adb shell input tap $coords
+            refresh
+            grep -q 'Confirm download permission.' "$xml"
+            coords=$(locate 'I own this video or have permission to download it.')
+            adb shell input tap $coords
+            refresh
+            python3 - "$xml" <<'PY_CHECK'
+          import sys, xml.etree.ElementTree as ET
+          assert any(n.get("checked")=="true" and n.get("text","").startswith("I own") for n in ET.parse(sys.argv[1]).iter("node"))
+          PY_CHECK
+            # Empty input is deliberately invalid: no actual source request.
+            coords=$(locate Download)
+            adb shell input tap $coords
+            for i in $(seq 1 10); do
+              refresh
+              if grep -q 'Download unavailable or source refused access' "$xml"; then
+                echo "NATIVE_ANDROID_PERMISSION=PASS"
+                return 0
+              fi
+              sleep 1
+            done
+            return 1
+          }
           adb install "$RUNNER_TEMP/v1.apk"
           verify_app 1
+          consent_test
           adb shell am force-stop "$pkg"
           adb install -r "$RUNNER_TEMP/v2.apk"
           verify_app 2
+          consent_test
           echo "PASS: native Android install + same-signer versionCode upgrade + Python initialization (test signing only)"
       - if: always()
         run: |
