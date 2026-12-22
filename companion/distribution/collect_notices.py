@@ -3,6 +3,7 @@ import importlib.metadata as md
 import json
 from pathlib import Path
 import sys
+import sysconfig
 
 def collect(folder):
     folder.mkdir(parents=True, exist_ok=True)
@@ -26,7 +27,7 @@ def collect(folder):
                         "license": dist.metadata.get("License-Expression") or dist.metadata.get("License") or "",
                         "license_files": files})
     python_license = None
-    for root in (Path(sys.base_prefix), Path(sys.base_prefix) / "Resources", Path(sys.base_prefix) / "lib"):
+    for root in (Path(sys.base_prefix), Path(sysconfig.get_path("stdlib")), Path(sys.base_prefix) / "Resources", Path(sys.base_prefix) / "lib"):
         for filename in ("LICENSE", "LICENSE.txt", "LICENSE.Python.txt"):
             p = root / filename
             if p.is_file():
